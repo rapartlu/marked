@@ -9,6 +9,18 @@ import type { Tokens } from './Tokens.ts';
 import type { _Parser } from './Parser.ts';
 
 /**
+ * Reject hrefs whose scheme can execute script. cleanUrl() only runs encodeURI()
+ * and does not filter protocols, so a "javascript:" / "data:" / "vbscript:" href
+ * survives unchanged and would be embedded into the attribute (XSS). Strip the
+ * leading whitespace and control characters that browsers ignore when parsing a
+ * scheme, then match the protocol.
+ */
+function isDangerousProtocol(href: string): boolean {
+  const normalized = href.replace(/[\u0000-\u0020\u007f]/g, '').toLowerCase();
+  return /^(?:javascript|vbscript|data):/.test(normalized);
+}
+
+/**
  * Renderer
  */
 export class _Renderer<ParserOutput = string, RendererOutput = string> {
@@ -160,7 +172,7 @@ export class _Renderer<ParserOutput = string, RendererOutput = string> {
   link({ href, title, tokens }: Tokens.Link): RendererOutput {
     const text = this.parser.parseInline(tokens) as string;
     const cleanHref = cleanUrl(href);
-    if (cleanHref === null) {
+    if (cleanHref === null || isDangerousProtocol(cleanHref)) {
       return text as RendererOutput;
     }
     href = cleanHref;
@@ -177,7 +189,7 @@ export class _Renderer<ParserOutput = string, RendererOutput = string> {
       text = this.parser.parseInline(tokens, this.parser.textRenderer) as string;
     }
     const cleanHref = cleanUrl(href);
-    if (cleanHref === null) {
+    if (cleanHref === null || isDangerousProtocol(cleanHref)) {
       return escapeHtmlEntities(text) as RendererOutput;
     }
     href = cleanHref;
