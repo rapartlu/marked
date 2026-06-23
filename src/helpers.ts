@@ -32,6 +32,9 @@ export function cleanUrl(href: string) {
   } catch {
     return null;
   }
+  if (/^(javascript|vbscript|data):/i.test(href)) {
+    return null;
+  }
   return href;
 }
 
