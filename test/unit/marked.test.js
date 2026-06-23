@@ -10,6 +10,20 @@ describe('marked unit', () => {
     setOptions(getDefaults());
   });
 
+  describe('link text with two levels of nested brackets', () => {
+    // CommonMark spec 0.31.2 example 512/528: link text allows balanced brackets up to two
+    // levels deep. The _inlineLabel regex previously only handled one level.
+    it('should parse inline link with two levels of nested brackets in link text', () => {
+      const result = marked.parse('[link [foo [bar]]](/uri)');
+      assert.strictEqual(result, '<p><a href="/uri">link [foo [bar]]</a></p>\n');
+    });
+
+    it('should parse reference link with two levels of nested brackets in link text', () => {
+      const result = marked.parse('[link [foo [bar]]][ref]\n\n[ref]: /uri\n');
+      assert.strictEqual(result, '<p><a href="/uri">link [foo [bar]]</a></p>\n');
+    });
+  });
+
   describe('Test paragraph token type', () => {
     it('should use the "paragraph" type on top level', () => {
       const md = 'A Paragraph.\n\n> A blockquote\n\n- list item\n';
